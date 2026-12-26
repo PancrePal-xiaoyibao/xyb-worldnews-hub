@@ -87,16 +87,15 @@
         "content_extractor": "trafilatura"
       },
       {
-        "name": "NCI Cancer Currents Blog",
-        "url": "https://www.cancer.gov/syndication/rss",
+        "name": "Google News - NCI Cancer.gov Pancreatic Cancer",
+        "url": "https://news.google.com/rss/search?q=site:cancer.gov+%22pancreatic+cancer%22&hl=en-US&gl=US&ceid=US:en",
         "enabled": true,
         "category": "oncology-academic",
-        "profile": ["pancreatic-cancer-news", "oncology-rare-news"],
-        "content_extractor": "trafilatura"
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
       },
       {
-        "name": "Nature Cancer",
-        "url": "https://www.nature.com/natcancer.rss",
+        "name": "Google News - Nature Pancreatic Cancer",
+        "url": "https://news.google.com/rss/search?q=site:nature.com+%22pancreatic+cancer%22&hl=en-US&gl=US&ceid=US:en",
         "enabled": true,
         "category": "oncology-academic",
         "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
@@ -117,45 +116,50 @@
         "content_extractor": "trafilatura"
       },
       {
-        "name": "Fierce Biotech",
-        "url": "https://www.fiercebiotech.com/rss/xml",
+        "name": "Google News - Fierce Biotech",
+        "url": "https://news.google.com/rss/search?q=site:fiercebiotech.com&hl=en-US&gl=US&ceid=US:en",
         "enabled": true,
         "category": "medical-media",
-        "profile": ["pancreatic-cancer-news", "oncology-rare-news"],
-        "content_extractor": "trafilatura"
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
       },
       {
-        "name": "Endpoints News",
-        "url": "https://endpts.com/feed/",
+        "name": "Google News - Endpoints News",
+        "url": "https://news.google.com/rss/search?q=site:endpoints.news+OR+site:endpts.com&hl=en-US&gl=US&ceid=US:en",
         "enabled": true,
         "category": "medical-media",
-        "profile": ["pancreatic-cancer-news", "oncology-rare-news"],
-        "content_extractor": "trafilatura"
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
       },
       {
         "name": "Google News - NCCN & ASCO Pancreatic",
-        "url": "https://news.google.com/rss/search?q=(NCCN+OR+ASCO+OR+ESMO)+%22pancreatic+cancer%22+when:3d&hl=en-US&gl=US&ceid=US:en",
+        "url": "https://news.google.com/rss/search?q=(NCCN+OR+ASCO+OR+ESMO)+%22pancreatic+cancer%22+when:7d&hl=en-US&gl=US&ceid=US:en",
         "enabled": true,
         "category": "academic-guidelines",
         "profile": "pancreatic-cancer-news"
       },
       {
         "name": "Google News - Pancreatic Cancer Trials & KRAS",
-        "url": "https://news.google.com/rss/search?q=(%22pancreatic+cancer%22+OR+PDAC)+(KRAS+OR+CLDN18.2+OR+%22clinical+trial%22+OR+FDA)+when:2d&hl=en-US&gl=US&ceid=US:en",
+        "url": "https://news.google.com/rss/search?q=(%22pancreatic+cancer%22+OR+PDAC)+(KRAS+OR+CLDN18.2+OR+%22clinical+trial%22+OR+FDA)+when:7d&hl=en-US&gl=US&ceid=US:en",
         "enabled": true,
         "category": "pancreatic-cancer",
         "profile": "pancreatic-cancer-news"
       },
       {
+        "name": "Google News - RVMD & Pancreatic Biotech Pipeline",
+        "url": "https://news.google.com/rss/search?q=%22Revolution+Medicines%22+OR+RVMD+OR+daraxonrasib+OR+zoldonrasib&hl=en-US&gl=US&ceid=US:en",
+        "enabled": true,
+        "category": "pancreatic-cancer",
+        "profile": ["pancreatic-cancer-news", "finance-news"]
+      },
+      {
         "name": "Google News - CSCO & China CDE 胰腺癌/罕见病",
-        "url": "https://news.google.com/rss/search?q=(%E8%83%B0%E8%85%BA%E7%99%8C+OR+CSCO+OR+%E5%9B%BD%E5%AE%B6%E8%8D%AF%E7%9B%91%E5%B1%80+OR+CDE)+(%E8%82%BF%E7%98%A4+OR+%E7%BD%95%E8%A7%81%E7%97%85+OR+%E4%B8%B4%E5%BA%8A%E8%AF%95%E9%AA%8C+OR+%E7%AA%81%E7%A0%B4%E6%80%A7%E6%B2%BB%E7%96%97)+when:3d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        "url": "https://news.google.com/rss/search?q=(%E8%83%B0%E8%85%BA%E7%99%8C+OR+CSCO+OR+%E5%9B%BD%E5%AE%B6%E8%8D%AF%E7%9B%91%E5%B1%80+OR+CDE)+(%E8%82%BF%E7%98%A4+OR+%E7%BD%95%E8%A7%81%E7%97%85+OR+%E4%B8%B4%E5%BA%8A%E8%AF%95%E9%AA%8C+OR+%E7%AA%81%E7%A0%B4%E6%80%A7%E6%B2%BB%E7%96%97)+when:7d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
         "enabled": true,
         "category": "academic-guidelines",
         "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
       },
       {
         "name": "Google News - Rare Disease & Orphan Drugs",
-        "url": "https://news.google.com/rss/search?q=(%22rare+disease%22+OR+%22orphan+drug%22)+(FDA+OR+EMA+OR+%22phase+3%22+OR+approval)+when:2d&hl=en-US&gl=US&ceid=US:en",
+        "url": "https://news.google.com/rss/search?q=(%22rare+disease%22+OR+%22orphan+drug%22)+(FDA+OR+EMA+OR+%22phase+3%22+OR+approval)+when:7d&hl=en-US&gl=US&ceid=US:en",
         "enabled": true,
         "category": "rare-disease",
         "profile": "oncology-rare-news"
@@ -174,10 +178,31 @@
         "category": "ai-infra",
         "profile": "tech-blog",
         "content_extractor": "trafilatura"
+      },
+      {
+        "name": "WeChat RSS (okdataapi/wechat-rss example)",
+        "url": "https://example.github.io/wechat-rss/feed.xml",
+        "enabled": false,
+        "category": "patient-community",
+        "profile": ["pancreatic-cancer-news", "patient-community-voice"]
+      },
+      {
+        "name": "Xiaohongshu 2 RSS / RSSHub Sidecar (example)",
+        "url": "http://127.0.0.1:1200/xiaohongshu/user/example",
+        "enabled": false,
+        "category": "patient-community",
+        "profile": "patient-community-voice"
+      },
+      {
+        "name": "BestBlogs.dev (example)",
+        "url": "https://www.bestblogs.dev/zh/feeds/rss",
+        "enabled": false,
+        "category": "ai-tech",
+        "profile": "tech-news"
       }
     ],
     "reddit": {
-      "enabled": true,
+      "enabled": false,
       "subreddits": [
         {
           "subreddit": "pancreaticcancer",
@@ -278,7 +303,90 @@
       "max_results": 50,
       "category": "pancreatic-cancer",
       "profile": "pancreatic-cancer-news"
-    }
+    },
+    "custom_services": [
+      {
+        "id": "osintel-pancreatic-trials",
+        "name": "OSIntel Pancreatic Cancer Trials (CloudBase PSQL)",
+        "adapter": "http_json",
+        "status": "reserved",
+        "enabled": false,
+        "endpoint": "https://<cloudbase-rest-host>/rest/v1/osintel_trial_entries",
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "header": "Authorization",
+          "env_var": "CLOUDBASE_ANON_KEY"
+        },
+        "headers": {},
+        "params": {
+          "disease_code": "eq.pancreatic",
+          "order": "updated_at.desc",
+          "limit": "30"
+        },
+        "field_mapping": {
+          "items_path": "",
+          "id": "record_key",
+          "title": "title",
+          "url": "source_url",
+          "published_at": "updated_at",
+          "content_template": "[{source_id} {registry_id}] {phase} | {status} | 中国中心: {china_site_summary} | 靶点: {topic_keywords}"
+        },
+        "category": "clinical-trials",
+        "profile": "pancreatic-cancer-news"
+      },
+      {
+        "id": "nccn-guidelines-watch",
+        "name": "NCCN Pancreatic Guidelines Version Watch",
+        "adapter": "web_watch",
+        "status": "reserved",
+        "enabled": false,
+        "endpoint": "https://www.nccn.org/guidelines/guidelines-detail?category=1&id=1455",
+        "method": "GET",
+        "auth": {
+          "type": "none"
+        },
+        "headers": {},
+        "params": {},
+        "field_mapping": {},
+        "category": "academic-guidelines",
+        "profile": "pancreatic-cancer-news"
+      },
+      {
+        "id": "china-cde-watch",
+        "name": "China NMPA/CDE Pancreatic & Rare Drug Watch",
+        "adapter": "cde_watch",
+        "status": "reserved",
+        "enabled": false,
+        "endpoint": "https://www.cde.org.cn/main/xxgk/listpage/9f9c74c73e0f8f56a8bfbc646055026d",
+        "method": "GET",
+        "auth": {
+          "type": "none"
+        },
+        "headers": {},
+        "params": {},
+        "field_mapping": {},
+        "category": "academic-guidelines",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
+      },
+      {
+        "id": "facebook-kol-bridge",
+        "name": "Facebook Patient Group & KOL Bridge",
+        "adapter": "facebook_bridge",
+        "status": "reserved",
+        "enabled": false,
+        "endpoint": "",
+        "method": "GET",
+        "auth": {
+          "type": "none"
+        },
+        "headers": {},
+        "params": {},
+        "field_mapping": {},
+        "category": "patient-community",
+        "profile": "patient-community-voice"
+      }
+    ]
   },
   "collection": {
     "time_window_hours": 48
@@ -297,7 +405,7 @@
       "pancreatic_cancer": {
         "name": "胰腺癌核心动态",
         "limit": 8,
-        "categories": ["pancreatic-cancer", "academic-guidelines"]
+        "categories": ["pancreatic-cancer", "academic-guidelines", "clinical-trials"]
       },
       "oncology_and_rare": {
         "name": "泛癌种、罕见病与医疗媒体",

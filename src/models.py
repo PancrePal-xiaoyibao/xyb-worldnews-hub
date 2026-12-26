@@ -22,6 +22,7 @@ class SourceType(str, Enum):
     OSSINSIGHT = "ossinsight"
     GDELT = "gdelt"
     GOOGLE_NEWS = "google_news"
+    CUSTOM_SERVICE = "custom_services"
 
 
 class SourceDefinition(NamedTuple):
@@ -42,6 +43,7 @@ SOURCE_REGISTRY = {
     SourceType.OPENBB.value: SourceDefinition("openbb", item_fields=("watchlists",)),
     SourceType.GDELT.value: SourceDefinition("gdelt"),
     SourceType.GOOGLE_NEWS.value: SourceDefinition("google_news"),
+    SourceType.CUSTOM_SERVICE.value: SourceDefinition("custom_services", config_is_list=True),
 }
 
 # Source types that no longer have a working scraper and are excluded from
@@ -567,6 +569,46 @@ class GoogleNewsConfig(BaseModel):
     profile: ProfileRoute = None
 
 
+class CustomServiceAuthConfig(BaseModel):
+    """Authentication for a custom service; secrets are read from env vars."""
+
+    type: Literal["none", "bearer", "api_key_header", "api_key_query"] = "none"
+    header: Optional[str] = "Authorization"
+    query_param: Optional[str] = "apikey"
+    env_var: Optional[str] = None
+
+
+class CustomServiceFieldMapping(BaseModel):
+    """Dot-path mapping from a JSON response to ContentItem fields."""
+
+    items_path: str = ""
+    id: str = "id"
+    title: str = "title"
+    url: str = "url"
+    published_at: str = "published_at"
+    author: Optional[str] = None
+    content: Optional[str] = None
+    content_template: Optional[str] = None
+
+
+class CustomServiceConfig(BaseModel):
+    """A user-defined external service source."""
+
+    id: str
+    name: str
+    adapter: Literal["http_json", "web_watch", "cde_watch", "facebook_bridge", "pubmed_api"] = "http_json"
+    status: Literal["active", "reserved"] = "active"
+    enabled: bool = True
+    endpoint: str
+    method: Literal["GET", "POST"] = "GET"
+    auth: CustomServiceAuthConfig = Field(default_factory=CustomServiceAuthConfig)
+    headers: Dict[str, str] = Field(default_factory=dict)
+    params: Dict[str, str] = Field(default_factory=dict)
+    field_mapping: CustomServiceFieldMapping = Field(default_factory=CustomServiceFieldMapping)
+    category: Optional[str] = None
+    profile: ProfileRoute = None
+
+
 class SourcesConfig(BaseModel):
     """All sources configuration."""
 
@@ -580,13 +622,16 @@ class SourcesConfig(BaseModel):
     ossinsight: OSSInsightConfig = Field(default_factory=OSSInsightConfig)
     gdelt: Optional[GDELTConfig] = None
     google_news: Optional[GoogleNewsConfig] = None
+    custom_services: List[CustomServiceConfig] = Field(default_factory=list)
 
     def enabled_target_counts(self) -> dict[str, int]:
         """Count configured targets, not empty source sections or fetched stories."""
         counts = {}
         for name, definition in SOURCE_REGISTRY.items():
             source = getattr(self, definition.config_field)
-            if definition.config_is_list:
+            if name == SourceType.CUSTOM_SERVICE.value:
+                count = sum(item.enabled and item.status == "active" for item in source)
+            elif definition.config_is_list:
                 count = sum(item.enabled for item in source)
             elif source is None or not source.enabled:
                 continue

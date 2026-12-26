@@ -1,7 +1,9 @@
 import json
 import shutil
 from pathlib import Path
+from unittest.mock import AsyncMock, patch
 
+import httpx
 from starlette.testclient import TestClient
 
 from src.models import Config
@@ -145,3 +147,146 @@ def test_web_admin_config_save_and_backup(tmp_path: Path):
     assert (config_path.parent / "config.json.bak").is_file()
     saved = json.loads(config_path.read_text(encoding="utf-8"))
     assert saved["digest"]["max_items"] == 30
+
+
+def test_web_admin_source_test_rss_mocked(tmp_path: Path):
+    profiles_dir, config_path = _setup_workspace(tmp_path)
+    client = TestClient(create_app(profiles_dir, config_path))
+
+    rss_xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <title>Mock Pancreatic Feed</title>
+        <item>
+          <title>KRAS G12D Phase II Update</title>
+          <link>https://example.org/kras</link>
+          <pubDate>Mon, 20 Apr 2026 08:00:00 GMT</pubDate>
+        </item>
+      </channel>
+    </rss>"""
+    mock_resp = httpx.Response(
+        200,
+        content=rss_xml,
+        headers={"content-type": "application/rss+xml"},
+    )
+
+    with patch("src.web.app.httpx.AsyncClient.get", new=AsyncMock(return_value=mock_resp)):
+        res = client.post(
+            "/api/sources/test",
+            json={
+                "kind": "rss",
+                "source": {"name": "Mock RSS", "url": "https://example.org/feed.xml"},
+            },
+        )
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["ok"] is True
+    assert body["status_code"] == 200
+    assert body["count"] == 1
+    assert body["samples"][0]["title"] == "KRAS G12D Phase II Update"
+    assert body["samples"][0]["url"] == "https://example.org/kras"
+
+
+def test_web_admin_source_test_custom_service_reserved_and_http_json(tmp_path: Path):
+    profiles_dir, config_path = _setup_workspace(tmp_path)
+    client = TestClient(create_app(profiles_dir, config_path))
+
+    # Reserved service validation
+    reserved_res = client.post(
+        "/api/sources/test",
+        json={
+            "kind": "custom_service",
+            "source": {
+                "id": "cde-watch-reserved",
+                "name": "CDE 审评中心（预留）",
+                "adapter": "cde_watch",
+                "status": "reserved",
+                "enabled": False,
+                "endpoint": "https://www.cde.org.cn/",
+                "method": "GET",
+            },
+        },
+    )
+    assert reserved_res.status_code == 200
+    r_body = reserved_res.json()
+    assert r_body["ok"] is True
+    assert r_body["reserved"] is True
+    assert "预留参数校验通过" in r_body["message"]
+
+    # Invalid custom_service payload -> 400
+    invalid_res = client.post(
+        "/api/sources/test",
+        json={
+            "kind": "custom_service",
+            "source": {
+                "id": "bad-svc",
+                "name": "Bad",
+                "adapter": "unknown_adapter",
+                "endpoint": "https://example.com",
+            },
+        },
+    )
+    assert invalid_res.status_code == 400
+
+    # Active http_json service (mock httpx.AsyncClient.get so real test_http_json_service runs end-to-end)
+    json_payload = {
+        "data": [
+            {
+                "id": "t1",
+                "title": "Trial Entry 1",
+                "url": "https://example.org/t1",
+                "updated_at": "2026-04-20T00:00:00Z",
+                "author": "PI",
+            },
+            {
+                "id": "t2",
+                "title": "Trial Entry 2",
+                "url": "https://example.org/t2",
+                "updated_at": "2026-04-21T00:00:00Z",
+                "author": "PI2",
+            },
+        ]
+    }
+    mock_http_resp = httpx.Response(
+        200,
+        json=json_payload,
+        headers={"content-type": "application/json"},
+        request=httpx.Request("GET", "https://api.example.org/trials"),
+    )
+    with (
+        patch.dict("os.environ", {"OSINTEL_TOKEN": "test-secret"}),
+        patch("httpx.AsyncClient.get", new=AsyncMock(return_value=mock_http_resp)),
+    ):
+        active_res = client.post(
+            "/api/sources/test",
+            json={
+                "kind": "custom_service",
+                "source": {
+                    "id": "osintel-trials",
+                    "name": "OSIntel Trials",
+                    "adapter": "http_json",
+                    "status": "active",
+                    "enabled": True,
+                    "endpoint": "https://api.example.org/trials",
+                    "method": "GET",
+                    "auth": {"type": "bearer", "env_var": "OSINTEL_TOKEN"},
+                    "field_mapping": {
+                        "items_path": "data",
+                        "id": "id",
+                        "title": "title",
+                        "url": "url",
+                        "published_at": "updated_at",
+                        "author": "author",
+                    },
+                },
+            },
+        )
+    assert active_res.status_code == 200
+    a_body = active_res.json()
+    assert a_body["ok"] is True
+    assert a_body["count"] == 2
+    assert len(a_body["samples"]) == 2
+    assert a_body["samples"][0]["title"] == "Trial Entry 1"
+    assert a_body["samples"][0]["url"] == "https://example.org/t1"
+    assert a_body["samples"][0]["published"] == "2026-04-20T00:00:00+00:00"

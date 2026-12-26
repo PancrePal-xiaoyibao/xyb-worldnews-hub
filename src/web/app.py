@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import shutil
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import feedparser
+import httpx
 from pydantic import ValidationError
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -322,6 +327,304 @@ def _find_default_template(config_path: Path, template_config_path: Path | None)
     return None
 
 
+RSS_TEST_HEADERS = {
+    "User-Agent": "Horizon/1.0 (+https://github.com/Thysrael/Horizon)",
+}
+REDDIT_TEST_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/135.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json,text/plain,*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.reddit.com/",
+}
+
+
+def _feedparser_samples(entries: list[Any], limit: int = 5) -> list[dict[str, str]]:
+    samples: list[dict[str, str]] = []
+    for entry in entries[:limit]:
+        samples.append(
+            {
+                "title": str(entry.get("title") or "").strip(),
+                "url": str(entry.get("link") or "").strip(),
+                "published": str(entry.get("published") or entry.get("updated") or "").strip(),
+            }
+        )
+    return samples
+
+
+async def _test_rss_source(source: dict[str, Any]) -> dict[str, Any]:
+    url = str(source.get("url") or "").strip()
+    if not url:
+        return {
+            "ok": False,
+            "status_code": None,
+            "elapsed_ms": 0,
+            "count": 0,
+            "samples": [],
+            "error": "RSS URL 不能为空",
+        }
+
+    started = time.monotonic()
+    try:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+            resp = await client.get(url, headers=RSS_TEST_HEADERS)
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        if resp.status_code >= 400:
+            return {
+                "ok": False,
+                "status_code": resp.status_code,
+                "elapsed_ms": elapsed_ms,
+                "count": 0,
+                "samples": [],
+                "error": f"HTTP {resp.status_code}",
+            }
+        feed = feedparser.parse(io.BytesIO(resp.content), response_headers=dict(resp.headers))
+        entries = list(getattr(feed, "entries", []) or [])
+        feed_title = getattr(getattr(feed, "feed", None), "get", lambda *_: None)("title")
+        if not entries and getattr(feed, "bozo", False) and not feed_title:
+            return {
+                "ok": False,
+                "status_code": resp.status_code,
+                "elapsed_ms": elapsed_ms,
+                "count": 0,
+                "samples": [],
+                "error": str(getattr(feed, "bozo_exception", "Invalid RSS/Atom feed")),
+            }
+        return {
+            "ok": True,
+            "status_code": resp.status_code,
+            "elapsed_ms": elapsed_ms,
+            "count": len(entries),
+            "samples": _feedparser_samples(entries, limit=5),
+            "error": None,
+        }
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        return {
+            "ok": False,
+            "status_code": None,
+            "elapsed_ms": elapsed_ms,
+            "count": 0,
+            "samples": [],
+            "error": str(exc),
+        }
+
+
+async def _test_reddit_source(source: dict[str, Any]) -> dict[str, Any]:
+    raw_sub = str(source.get("subreddit") or "").strip()
+    sub = re.sub(r"^/?r/", "", raw_sub).strip("/")
+    if not sub:
+        return {
+            "ok": False,
+            "status_code": None,
+            "elapsed_ms": 0,
+            "count": 0,
+            "samples": [],
+            "error": "Subreddit 不能为空",
+        }
+
+    json_url = f"https://old.reddit.com/r/{sub}/hot/.json?limit=10"
+    rss_url = f"https://old.reddit.com/r/{sub}/hot/.rss"
+    started = time.monotonic()
+    last_status: int | None = None
+    last_error: str | None = None
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+            try:
+                resp = await client.get(json_url, headers=REDDIT_TEST_HEADERS)
+                last_status = resp.status_code
+                if resp.status_code < 400:
+                    data = resp.json()
+                    children = (data.get("data") or {}).get("children") or []
+                    samples: list[dict[str, str]] = []
+                    for child in children[:5]:
+                        post = child.get("data") or {}
+                        permalink = post.get("permalink") or ""
+                        post_url = (
+                            f"https://www.reddit.com{permalink}"
+                            if permalink
+                            else str(post.get("url") or "")
+                        )
+                        created_utc = post.get("created_utc")
+                        published = (
+                            datetime.fromtimestamp(float(created_utc), tz=timezone.utc).isoformat()
+                            if created_utc
+                            else ""
+                        )
+                        samples.append(
+                            {
+                                "title": str(post.get("title") or "").strip(),
+                                "url": post_url,
+                                "published": published,
+                            }
+                        )
+                    elapsed_ms = int((time.monotonic() - started) * 1000)
+                    return {
+                        "ok": True,
+                        "status_code": resp.status_code,
+                        "elapsed_ms": elapsed_ms,
+                        "count": len(children),
+                        "samples": samples,
+                        "error": None,
+                    }
+                last_error = f"HTTP {resp.status_code}"
+            except Exception as exc:
+                last_error = str(exc)
+
+            # Fallback to .rss
+            rss_resp = await client.get(rss_url, headers=REDDIT_TEST_HEADERS)
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            last_status = rss_resp.status_code
+            if rss_resp.status_code >= 400:
+                return {
+                    "ok": False,
+                    "status_code": rss_resp.status_code,
+                    "elapsed_ms": elapsed_ms,
+                    "count": 0,
+                    "samples": [],
+                    "error": f"HTTP {rss_resp.status_code} (RSS fallback)",
+                }
+            feed = feedparser.parse(io.BytesIO(rss_resp.content))
+            entries = list(getattr(feed, "entries", []) or [])
+            feed_title = getattr(getattr(feed, "feed", None), "get", lambda *_: None)("title")
+            if not entries and getattr(feed, "bozo", False) and not feed_title:
+                return {
+                    "ok": False,
+                    "status_code": rss_resp.status_code,
+                    "elapsed_ms": elapsed_ms,
+                    "count": 0,
+                    "samples": [],
+                    "error": last_error or str(getattr(feed, "bozo_exception", "Invalid Reddit RSS")),
+                }
+            return {
+                "ok": True,
+                "status_code": rss_resp.status_code,
+                "elapsed_ms": elapsed_ms,
+                "count": len(entries),
+                "samples": _feedparser_samples(entries, limit=5),
+                "error": None,
+            }
+    except Exception as exc:
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        return {
+            "ok": False,
+            "status_code": last_status,
+            "elapsed_ms": elapsed_ms,
+            "count": 0,
+            "samples": [],
+            "error": last_error or str(exc),
+        }
+
+
+async def _test_custom_service_source(source: dict[str, Any]) -> tuple[dict[str, Any], int]:
+    try:
+        from ..models import CustomServiceConfig
+    except ImportError as exc:
+        return (
+            {
+                "ok": False,
+                "status_code": None,
+                "elapsed_ms": 0,
+                "count": 0,
+                "samples": [],
+                "error": f"CustomServiceConfig unavailable: {exc}",
+            },
+            500,
+        )
+
+    try:
+        cfg = CustomServiceConfig.model_validate(source)
+    except ValidationError as exc:
+        return ({"ok": False, "error": str(exc)}, 400)
+
+    if cfg.status == "reserved":
+        return (
+            {
+                "ok": True,
+                "reserved": True,
+                "message": "预留参数校验通过，待对应 Adapter 上线后激活",
+            },
+            200,
+        )
+
+    if cfg.adapter == "http_json" and cfg.status == "active":
+        try:
+            from ..scrapers.http_json import test_http_json_service
+        except ImportError as exc:
+            return (
+                {
+                    "ok": False,
+                    "status_code": None,
+                    "elapsed_ms": 0,
+                    "count": 0,
+                    "samples": [],
+                    "error": f"http_json adapter unavailable: {exc}",
+                },
+                500,
+            )
+
+        started = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                result = await test_http_json_service(cfg, client, limit=5)
+            elapsed_ms = result.get("elapsed_ms")
+            if elapsed_ms is None:
+                elapsed_ms = int((time.monotonic() - started) * 1000)
+            raw_samples = result.get("samples") or result.get("items") or []
+            samples = [
+                {
+                    "title": str(entry.get("title") or "").strip(),
+                    "url": str(entry.get("url") or "").strip(),
+                    "published": str(
+                        entry.get("published") or entry.get("published_at") or ""
+                    ).strip(),
+                }
+                for entry in raw_samples[:5]
+                if isinstance(entry, dict)
+            ]
+            return (
+                {
+                    "ok": bool(result.get("ok", False)),
+                    "status_code": result.get("status_code"),
+                    "elapsed_ms": elapsed_ms,
+                    "count": int(result.get("count", 0) or 0),
+                    "samples": samples,
+                    "error": result.get("error"),
+                },
+                200,
+            )
+        except Exception as exc:
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            return (
+                {
+                    "ok": False,
+                    "status_code": None,
+                    "elapsed_ms": elapsed_ms,
+                    "count": 0,
+                    "samples": [],
+                    "error": str(exc),
+                },
+                200,
+            )
+
+    return (
+        {
+            "ok": False,
+            "reserved": False,
+            "status_code": None,
+            "elapsed_ms": 0,
+            "count": 0,
+            "samples": [],
+            "error": f"Adapter '{cfg.adapter}' 暂未实现在线连通测试",
+        },
+        200,
+    )
+
+
 def create_app(
     profiles_dir: Path,
     config_path: Path,
@@ -503,6 +806,33 @@ def create_app(
         )
         return JSONResponse({"saved": True, "path": str(cfg_path)})
 
+    async def test_source(request: Request) -> JSONResponse:
+        try:
+            payload = await request.json()
+        except json.JSONDecodeError as exc:
+            return JSONResponse({"ok": False, "error": f"Invalid JSON: {exc}"}, status_code=400)
+
+        if not isinstance(payload, dict):
+            return JSONResponse({"ok": False, "error": "Request body must be a JSON object."}, status_code=400)
+
+        kind = str(payload.get("kind") or "").strip()
+        source = payload.get("source")
+        if not isinstance(source, dict):
+            return JSONResponse({"ok": False, "error": "'source' must be a JSON object."}, status_code=400)
+
+        if kind == "rss":
+            return JSONResponse(await _test_rss_source(source))
+        if kind == "reddit":
+            return JSONResponse(await _test_reddit_source(source))
+        if kind == "custom_service":
+            body, status_code = await _test_custom_service_source(source)
+            return JSONResponse(body, status_code=status_code)
+
+        return JSONResponse(
+            {"ok": False, "error": f"Unsupported source kind: '{kind}'. Expected rss, reddit, or custom_service."},
+            status_code=400,
+        )
+
     routes = [
         Route("/", index, methods=["GET"]),
         Route("/api/profiles", list_profiles, methods=["GET"]),
@@ -513,6 +843,7 @@ def create_app(
         Route("/api/profiles/{profile_id:str}", delete_profile, methods=["DELETE"]),
         Route("/api/config", get_config, methods=["GET"]),
         Route("/api/config", update_config, methods=["PUT"]),
+        Route("/api/sources/test", test_source, methods=["POST"]),
     ]
 
     return Starlette(routes=routes)

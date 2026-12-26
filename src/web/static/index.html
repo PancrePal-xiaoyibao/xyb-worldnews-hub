@@ -160,6 +160,38 @@
       background: #e2e8f0;
       color: #334155;
     }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-err { background: #fee2e2; color: #991b1b; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .test-preview {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: #334155;
+    }
+    .test-preview ul { margin: 4px 0 0 16px; padding: 0; }
+    .test-preview li { margin-bottom: 2px; }
+    .service-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fcfdff;
+    }
+    .service-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .op-cell { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .hint { font-size: 12px; color: var(--muted); }
   </style>
 </head>
@@ -174,7 +206,7 @@
 
   <nav class="tabs">
     <button class="active" data-tab="profiles">Profile 管理 &amp; 生成器</button>
-    <button data-tab="sources">信源管理 (RSS / Reddit / X)</button>
+    <button data-tab="sources">信源管理 / 服务注册中心</button>
     <button data-tab="policy">运行策略与配额</button>
     <button data-tab="raw">原始 JSON 配置</button>
   </nav>
@@ -318,7 +350,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom:18px;">
         <h2>X (Twitter) 账号与关键词</h2>
         <div class="checks" style="margin-bottom:10px;">
           <label><input type="checkbox" id="tw-enabled" /> 启用 Twitter 采集</label>
@@ -337,6 +369,17 @@
           <label for="tw-keywords">关键词布尔查询（每行一条，建议用 OR 合并以节省 Apify 配额）</label>
           <textarea id="tw-keywords" rows="3" class="mono"></textarea>
         </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0;">自定义 API / 预留服务注册 (<code>custom_services</code>)</h2>
+            <div class="hint">支持激活态 <code>http_json</code> 接入与未来 Adapter（<code>web_watch</code> / <code>cde_watch</code> / <code>facebook_bridge</code> / <code>pubmed_api</code>）预留参数校验</div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-add-custom-service">+ 添加服务</button>
+        </div>
+        <div id="custom-services-list"></div>
       </div>
 
       <div class="actions">
@@ -619,6 +662,33 @@
       return s;
     }
 
+    function escHtml(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTestResultHtml(res) {
+      if (res.reserved) {
+        return `<span class="badge badge-warn">预留校验通过</span> ${escHtml(res.message || "")}`;
+      }
+      if (!res.ok) {
+        return `<span class="badge badge-err">失败${res.status_code ? " HTTP " + res.status_code : ""}</span> ${escHtml(res.error || "未知错误")}`;
+      }
+      const samples = (res.samples || []).slice(0, 3);
+      const listHtml = samples.length
+        ? "<ul>" + samples.map(s => {
+            const title = escHtml(s.title || "(无标题)");
+            const link = s.url ? `<a href="${escHtml(s.url)}" target="_blank" rel="noopener">${title}</a>` : title;
+            const pub = s.published ? ` <span class="hint">(${escHtml(s.published)})</span>` : "";
+            return `<li>${link}${pub}</li>`;
+          }).join("") + "</ul>"
+        : `<div class="hint">连接成功，暂无样本条目</div>`;
+      return `<div><span class="badge badge-ok">连通正常${res.status_code ? " HTTP " + res.status_code : ""}</span> 耗时 ${res.elapsed_ms ?? 0}ms · 共 ${res.count ?? 0} 条</div>${listHtml}`;
+    }
+
     function renderConfigTabs() {
       const cfg = state.config;
       if (!cfg) return;
@@ -634,9 +704,9 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><input type="checkbox" ${r.enabled !== false ? "checked" : ""} data-rss="${idx}" data-k="enabled" /></td>
-          <td><input type="text" value="${r.name || ""}" data-rss="${idx}" data-k="name" /></td>
-          <td><input type="text" class="mono" value="${r.url || ""}" data-rss="${idx}" data-k="url" /></td>
-          <td><input type="text" class="mono" value="${r.category || ""}" data-rss="${idx}" data-k="category" style="width:120px" /></td>
+          <td><input type="text" value="${escHtml(r.name || "")}" data-rss="${idx}" data-k="name" /></td>
+          <td><input type="text" class="mono" value="${escHtml(r.url || "")}" data-rss="${idx}" data-k="url" /></td>
+          <td><input type="text" class="mono" value="${escHtml(r.category || "")}" data-rss="${idx}" data-k="category" style="width:120px" /></td>
           <td>${profileSelectHtml(r.profile, `data-rss="${idx}" data-k="profile"`)}</td>
           <td>
             <select data-rss="${idx}" data-k="content_extractor">
@@ -645,9 +715,21 @@
               <option value="firecrawl" ${r.content_extractor === "firecrawl" ? "selected" : ""}>firecrawl</option>
             </select>
           </td>
-          <td><button class="btn btn-danger btn-sm" data-del-rss="${idx}">删</button></td>
+          <td>
+            <div class="op-cell">
+              <button class="btn btn-sm" data-test-rss="${idx}">测试连通</button>
+              <button class="btn btn-danger btn-sm" data-del-rss="${idx}">删</button>
+              <span id="rss-test-badge-${idx}" class="badge" style="display:none;"></span>
+            </div>
+          </td>
         `;
         rssBody.appendChild(tr);
+
+        const previewTr = document.createElement("tr");
+        previewTr.id = `rss-test-preview-${idx}`;
+        previewTr.style.display = "none";
+        previewTr.innerHTML = `<td colspan="7"><div class="test-preview" id="rss-test-body-${idx}"></div></td>`;
+        rssBody.appendChild(previewTr);
       });
       rssBody.querySelectorAll("[data-rss]").forEach(el => {
         el.addEventListener("change", e => {
@@ -665,6 +747,33 @@
           document.getElementById("raw-json").value = JSON.stringify(cfg, null, 2);
         });
       });
+      rssBody.querySelectorAll("[data-test-rss]").forEach(btn => {
+        btn.addEventListener("click", async e => {
+          const idx = Number(e.target.dataset.testRss);
+          const item = cfg.sources.rss[idx];
+          const badgeEl = document.getElementById(`rss-test-badge-${idx}`);
+          const previewTr = document.getElementById(`rss-test-preview-${idx}`);
+          const bodyEl = document.getElementById(`rss-test-body-${idx}`);
+          badgeEl.style.display = "inline-block";
+          badgeEl.className = "badge";
+          badgeEl.textContent = "测试中...";
+          try {
+            const res = await api("/api/sources/test", {
+              method: "POST",
+              body: JSON.stringify({ kind: "rss", source: item })
+            });
+            badgeEl.className = "badge " + (res.ok ? "badge-ok" : "badge-err");
+            badgeEl.textContent = res.ok ? `✓ ${res.count ?? 0}条 (${res.elapsed_ms ?? 0}ms)` : `✗ 失败`;
+            bodyEl.innerHTML = renderTestResultHtml(res);
+            previewTr.style.display = "table-row";
+          } catch (err) {
+            badgeEl.className = "badge badge-err";
+            badgeEl.textContent = "✗ 错误";
+            bodyEl.innerHTML = `<span class="badge badge-err">错误</span> ${escHtml(err.message)}`;
+            previewTr.style.display = "table-row";
+          }
+        });
+      });
       rssBody.querySelectorAll("[data-del-rss]").forEach(btn => {
         btn.addEventListener("click", e => {
           cfg.sources.rss.splice(Number(e.target.dataset.delRss), 1);
@@ -680,14 +789,26 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><input type="checkbox" ${s.enabled !== false ? "checked" : ""} data-rd="${idx}" data-k="enabled" /></td>
-          <td><input type="text" class="mono" value="${s.subreddit || ""}" data-rd="${idx}" data-k="subreddit" /></td>
-          <td><span class="badge">${s.sort || "hot"} / ${s.time_filter || "day"}</span></td>
+          <td><input type="text" class="mono" value="${escHtml(s.subreddit || "")}" data-rd="${idx}" data-k="subreddit" /></td>
+          <td><span class="badge">${escHtml(s.sort || "hot")} / ${escHtml(s.time_filter || "day")}</span></td>
           <td><input type="number" value="${s.min_score ?? 0}" data-rd="${idx}" data-k="min_score" style="width:80px" /></td>
-          <td><input type="text" class="mono" value="${s.category || ""}" data-rd="${idx}" data-k="category" style="width:120px" /></td>
+          <td><input type="text" class="mono" value="${escHtml(s.category || "")}" data-rd="${idx}" data-k="category" style="width:120px" /></td>
           <td>${profileSelectHtml(s.profile, `data-rd="${idx}" data-k="profile"`)}</td>
-          <td><button class="btn btn-danger btn-sm" data-del-rd="${idx}">删</button></td>
+          <td>
+            <div class="op-cell">
+              <button class="btn btn-sm" data-test-rd="${idx}">测试连通</button>
+              <button class="btn btn-danger btn-sm" data-del-rd="${idx}">删</button>
+              <span id="rd-test-badge-${idx}" class="badge" style="display:none;"></span>
+            </div>
+          </td>
         `;
         rdBody.appendChild(tr);
+
+        const previewTr = document.createElement("tr");
+        previewTr.id = `rd-test-preview-${idx}`;
+        previewTr.style.display = "none";
+        previewTr.innerHTML = `<td colspan="7"><div class="test-preview" id="rd-test-body-${idx}"></div></td>`;
+        rdBody.appendChild(previewTr);
       });
       rdBody.querySelectorAll("[data-rd]").forEach(el => {
         el.addEventListener("change", e => {
@@ -701,12 +822,42 @@
           document.getElementById("raw-json").value = JSON.stringify(cfg, null, 2);
         });
       });
+      rdBody.querySelectorAll("[data-test-rd]").forEach(btn => {
+        btn.addEventListener("click", async e => {
+          const idx = Number(e.target.dataset.testRd);
+          const item = cfg.sources.reddit.subreddits[idx];
+          const badgeEl = document.getElementById(`rd-test-badge-${idx}`);
+          const previewTr = document.getElementById(`rd-test-preview-${idx}`);
+          const bodyEl = document.getElementById(`rd-test-body-${idx}`);
+          badgeEl.style.display = "inline-block";
+          badgeEl.className = "badge";
+          badgeEl.textContent = "测试中...";
+          try {
+            const res = await api("/api/sources/test", {
+              method: "POST",
+              body: JSON.stringify({ kind: "reddit", source: item })
+            });
+            badgeEl.className = "badge " + (res.ok ? "badge-ok" : "badge-err");
+            badgeEl.textContent = res.ok ? `✓ ${res.count ?? 0}条 (${res.elapsed_ms ?? 0}ms)` : `✗ 失败`;
+            bodyEl.innerHTML = renderTestResultHtml(res);
+            previewTr.style.display = "table-row";
+          } catch (err) {
+            badgeEl.className = "badge badge-err";
+            badgeEl.textContent = "✗ 错误";
+            bodyEl.innerHTML = `<span class="badge badge-err">错误</span> ${escHtml(err.message)}`;
+            previewTr.style.display = "table-row";
+          }
+        });
+      });
       rdBody.querySelectorAll("[data-del-rd]").forEach(btn => {
         btn.addEventListener("click", e => {
           cfg.sources.reddit.subreddits.splice(Number(e.target.dataset.delRd), 1);
           renderConfigTabs();
         });
       });
+
+      // Custom Services registry
+      renderCustomServices(cfg);
 
       // Twitter
       const tw = (cfg.sources && cfg.sources.twitter) || { enabled: false, users: [], keywords: [], profile: "auto" };
@@ -737,6 +888,186 @@
           <td><input type="checkbox" ${st.topic_dedup !== false ? "checked" : ""} data-ps="${pid}" data-k="topic_dedup" /></td>
         `;
         pBody.appendChild(tr);
+      });
+    }
+
+    function renderCustomServices(cfg) {
+      const wrap = document.getElementById("custom-services-list");
+      wrap.innerHTML = "";
+      const list = (cfg.sources && cfg.sources.custom_services) || [];
+      if (!list.length) {
+        wrap.innerHTML = '<div class="hint">暂无注册服务，点击右上角「+ 添加服务」可新增自定义 API 或预留 Adapter 服务。</div>';
+        return;
+      }
+
+      const adapters = ["http_json", "web_watch", "cde_watch", "facebook_bridge", "pubmed_api"];
+      const authTypes = ["none", "bearer", "api_key_header", "api_key_query"];
+
+      list.forEach((svc, idx) => {
+        const auth = svc.auth || { type: "none", header: "Authorization", query_param: "apikey", env_var: "" };
+        const card = document.createElement("div");
+        card.className = "service-card";
+        const statusBadge = svc.status === "reserved"
+          ? '<span class="badge badge-warn">reserved</span>'
+          : '<span class="badge badge-ok">active</span>';
+
+        card.innerHTML = `
+          <div class="service-card-head">
+            <div class="checks">
+              <label><input type="checkbox" ${svc.enabled !== false ? "checked" : ""} data-cs="${idx}" data-k="enabled" /> 启用</label>
+              <strong class="mono">${escHtml(svc.id || "unnamed")}</strong>
+              ${statusBadge}
+            </div>
+            <div class="op-cell">
+              <button class="btn btn-sm" data-test-cs="${idx}">测试连通</button>
+              <button class="btn btn-danger btn-sm" data-del-cs="${idx}">删</button>
+              <span id="cs-test-badge-${idx}" class="badge" style="display:none;"></span>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>服务 ID</label>
+              <input type="text" class="mono" value="${escHtml(svc.id || "")}" data-cs="${idx}" data-k="id" />
+            </div>
+            <div>
+              <label>服务名称</label>
+              <input type="text" value="${escHtml(svc.name || "")}" data-cs="${idx}" data-k="name" />
+            </div>
+            <div>
+              <label>Adapter</label>
+              <select data-cs="${idx}" data-k="adapter">
+                ${adapters.map(a => `<option value="${a}" ${svc.adapter === a ? "selected" : ""}>${a}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>状态 (status)</label>
+              <select data-cs="${idx}" data-k="status">
+                <option value="active" ${svc.status !== "reserved" ? "selected" : ""}>active</option>
+                <option value="reserved" ${svc.status === "reserved" ? "selected" : ""}>reserved</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div style="grid-column: span 2;">
+              <label>Endpoint URL</label>
+              <input type="text" class="mono" value="${escHtml(svc.endpoint || "")}" data-cs="${idx}" data-k="endpoint" />
+            </div>
+            <div>
+              <label>Method</label>
+              <select data-cs="${idx}" data-k="method">
+                <option value="GET" ${svc.method !== "POST" ? "selected" : ""}>GET</option>
+                <option value="POST" ${svc.method === "POST" ? "selected" : ""}>POST</option>
+              </select>
+            </div>
+            <div>
+              <label>Category</label>
+              <input type="text" class="mono" value="${escHtml(svc.category || "")}" data-cs="${idx}" data-k="category" />
+            </div>
+            <div>
+              <label>Profile</label>
+              ${profileSelectHtml(svc.profile, `data-cs="${idx}" data-k="profile"`)}
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Auth Type</label>
+              <select data-cs="${idx}" data-k="auth.type">
+                ${authTypes.map(t => `<option value="${t}" ${(auth.type || "none") === t ? "selected" : ""}>${t}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>Auth Env Var（环境变量名）</label>
+              <input type="text" class="mono" placeholder="e.g. OSINTEL_API_KEY" value="${escHtml(auth.env_var || "")}" data-cs="${idx}" data-k="auth.env_var" />
+            </div>
+            <div>
+              <label>Auth Header</label>
+              <input type="text" class="mono" value="${escHtml(auth.header || "Authorization")}" data-cs="${idx}" data-k="auth.header" />
+            </div>
+            <div>
+              <label>Auth Query Param</label>
+              <input type="text" class="mono" value="${escHtml(auth.query_param || "apikey")}" data-cs="${idx}" data-k="auth.query_param" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Params JSON</label>
+              <textarea rows="3" class="mono" data-cs="${idx}" data-k="params">${escHtml(JSON.stringify(svc.params || {}, null, 2))}</textarea>
+            </div>
+            <div>
+              <label>Field Mapping JSON</label>
+              <textarea rows="3" class="mono" data-cs="${idx}" data-k="field_mapping">${escHtml(JSON.stringify(svc.field_mapping || {}, null, 2))}</textarea>
+            </div>
+          </div>
+          <div id="cs-test-result-${idx}" class="test-preview" style="display:none;"></div>
+        `;
+        wrap.appendChild(card);
+      });
+
+      wrap.querySelectorAll("[data-cs]").forEach(el => {
+        el.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.cs);
+          const k = e.target.dataset.k;
+          const item = cfg.sources.custom_services[idx];
+          if (k === "enabled") {
+            item.enabled = e.target.checked;
+          } else if (k === "profile") {
+            item.profile = parseProfileInput(e.target.value);
+          } else if (k.startsWith("auth.")) {
+            const ak = k.slice(5);
+            item.auth = item.auth || { type: "none", header: "Authorization", query_param: "apikey", env_var: null };
+            item.auth[ak] = e.target.value.trim() || (ak === "type" ? "none" : null);
+          } else if (k === "params" || k === "field_mapping") {
+            try {
+              item[k] = JSON.parse(e.target.value || "{}");
+            } catch (err) {
+              showToast(`${k} JSON 语法错误: ${err.message}`, false);
+              return;
+            }
+          } else {
+            item[k] = e.target.value.trim();
+            if (k === "status" || k === "id") renderCustomServices(cfg);
+          }
+          document.getElementById("raw-json").value = JSON.stringify(cfg, null, 2);
+        });
+      });
+
+      wrap.querySelectorAll("[data-test-cs]").forEach(btn => {
+        btn.addEventListener("click", async e => {
+          const idx = Number(e.target.dataset.testCs);
+          const item = cfg.sources.custom_services[idx];
+          const badgeEl = document.getElementById(`cs-test-badge-${idx}`);
+          const resultEl = document.getElementById(`cs-test-result-${idx}`);
+          badgeEl.style.display = "inline-block";
+          badgeEl.className = "badge";
+          badgeEl.textContent = "测试中...";
+          try {
+            const res = await api("/api/sources/test", {
+              method: "POST",
+              body: JSON.stringify({ kind: "custom_service", source: item })
+            });
+            if (res.reserved) {
+              badgeEl.className = "badge badge-warn";
+              badgeEl.textContent = "✓ 预留校验通过";
+            } else {
+              badgeEl.className = "badge " + (res.ok ? "badge-ok" : "badge-err");
+              badgeEl.textContent = res.ok ? `✓ ${res.count ?? 0}条 (${res.elapsed_ms ?? 0}ms)` : `✗ 失败`;
+            }
+            resultEl.innerHTML = renderTestResultHtml(res);
+            resultEl.style.display = "block";
+          } catch (err) {
+            badgeEl.className = "badge badge-err";
+            badgeEl.textContent = "✗ 错误";
+            resultEl.innerHTML = `<span class="badge badge-err">错误</span> ${escHtml(err.message)}`;
+            resultEl.style.display = "block";
+          }
+        });
+      });
+
+      wrap.querySelectorAll("[data-del-cs]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          cfg.sources.custom_services.splice(Number(e.target.dataset.delCs), 1);
+          renderConfigTabs();
+        });
       });
     }
 
@@ -876,6 +1207,38 @@
         min_score: 3,
         category: "patient-community",
         profile: "patient-community-voice"
+      });
+      renderConfigTabs();
+    });
+
+    document.getElementById("btn-add-custom-service").addEventListener("click", () => {
+      state.config.sources.custom_services = state.config.sources.custom_services || [];
+      const nextNum = state.config.sources.custom_services.length + 1;
+      state.config.sources.custom_services.push({
+        id: `custom-service-${nextNum}`,
+        name: "新自定义服务",
+        adapter: "http_json",
+        status: "active",
+        enabled: true,
+        endpoint: "https://api.example.com/v1/items",
+        method: "GET",
+        auth: {
+          type: "none",
+          header: "Authorization",
+          query_param: "apikey",
+          env_var: null
+        },
+        headers: {},
+        params: {},
+        field_mapping: {
+          items_path: "data.items",
+          id: "id",
+          title: "title",
+          url: "url",
+          published_at: "published_at"
+        },
+        category: "pancreatic-cancer",
+        profile: state.profiles[0]?.definition.id || "pancreatic-cancer-news"
       });
       renderConfigTabs();
     });

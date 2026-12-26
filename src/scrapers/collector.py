@@ -17,6 +17,7 @@ from .gdelt import GDELTScraper
 from .github import GitHubScraper
 from .google_news import GoogleNewsScraper
 from .hackernews import HackerNewsScraper
+from .http_json import HttpJsonScraper
 from .openbb import OpenBBScraper
 from .reddit import RedditScraper
 from .rss import RSSScraper
@@ -157,6 +158,8 @@ class SourceCollector:
                     yield "GDELT", GDELTScraper(source, client)
                 case SourceType.GOOGLE_NEWS:
                     yield "Google News", GoogleNewsScraper(source, client)
+                case SourceType.CUSTOM_SERVICE:
+                    yield "Custom Services", HttpJsonScraper(source, client)
                 case _:
                     raise NotImplementedError(f"No scraper for registered source: {name}")
 
