@@ -1,7 +1,7 @@
 [project]
-name = "horizon"
+name = "xyb-worldnews-hub"
 version = "2.0.0"
-description = "AI-driven information aggregation system for tracking academic and social trends"
+description = "XYB WorldNews Hub: AI + Pancreatic Cancer, Oncology & Rare Disease Intelligence Hub (based on Thysrael/Horizon)"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11.5"
@@ -25,6 +25,8 @@ dependencies = [
     "opencc-python-reimplemented>=0.1.7",
     "trafilatura>=2.4.0",
     "qrcode>=7.4",
+    "starlette>=0.40.0",
+    "uvicorn>=0.30.0",
 ]
 
 [project.optional-dependencies]
@@ -50,6 +52,8 @@ horizon-wizard = "src.setup.wizard:main"
 horizon-chatgpt = "src.setup.chatgpt:main"
 horizon-webhook = "src.services.webhook_cli:main"
 horizon-wechat = "src.services.wechat_cli:main"
+xyb-hub-ui = "src.web.cli:main"
+horizon-ui = "src.web.cli:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -1,8 +1,47 @@
 <div align="center">
 
-<h1>🌅 Horizon</h1>
+<h1>🧬 小胰宝全球情报 Hub (<code>xyb-worldnews-hub</code>)</h1>
 
-<p><strong>你只需享受新闻，剩下交给 Horizon。</strong></p>
+<p><strong>AI 前沿 + 胰腺癌 / 泛癌种 / 罕见病 双轨情报雷达</strong><br>
+基于开源项目 <a href="https://github.com/Thysrael/Horizon">Thysrael/Horizon</a>（MIT 协议）二次改造。</p>
+
+[![License](https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![Tool uv](https://img.shields.io/badge/Tool-uv-4B275F?style=for-the-badge&logo=uv&logoColor=white)](https://github.com/astral-sh/uv)
+[![Upstream](https://img.shields.io/badge/Upstream-Thysrael%2FHorizon-blue?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Thysrael/Horizon)
+
+[English](README.md) · [简体中文](README_zh.md) · [日本語](README_ja.md)
+
+</div>
+
+## 致谢上游项目与开源协议
+
+`xyb-worldnews-hub` 基于 **[Thysrael/Horizon](https://github.com/Thysrael/Horizon)** 改造，完整保留并遵守上游项目的 **[MIT License](LICENSE)** 开源协议。
+衷心感谢原作者 Thysrael 及 Horizon 社区提供的 Profile 驱动架构、多源采集器、历史检索（`history_search`）与多渠道投递能力。
+
+## 相比上游的增量改造
+
+在完整保留原版 AI / 科技 / 财经能力（`tech-news`、`tech-blog`、`finance-news`、`ai-creator`）的基础上，新增：
+
+- **医学与患者社区 Profile**（位于 `profiles/`）：
+  - `pancreatic-cancer-news`（胰腺癌前沿与临床）：聚焦 PDAC / PanNET、KRAS / CLDN18.2 / B7-H3 / ADC / mRNA 疫苗、早筛、手术与新辅助进展、临床试验读数及 NCCN / ESMO / ASCO / CSCO / 中国 CDE 指南与审评动态；严格区分临床证据等级并保留关键英文药名/靶点/NCT 号以利跨期追踪。
+  - `oncology-rare-news`（泛癌种与罕见病进展）：覆盖跨癌种重磅疗法、孤儿药、FDA / EMA / CDE 获批与罕见病研究。
+  - `patient-community-voice`（患者与专家社区声音）：聚焦 Reddit / 患者论坛 / KOL 讨论，明确区分个人经验与循证医学证据。
+- **双轨配置模板**：[`data/config.xyb.example.json`](data/config.xyb.example.json)，同时保留 AI 源，并集成 Let's Win PC、PanCAN、STAT News、Fierce Biotech、Endpoints News、Nature Cancer、Lancet Oncology、NCI、Reddit 肿瘤/患者社区，以及面向 NCCN、ESMO、ASCO、CSCO、中国 CDE 的 Google News RSS 追踪。
+- **可视化配置与 Profile 管理后台**：启动本地 Web 服务即可通过页面可视化创建/编辑/校验新 Profile（自动生成 `profiles/<id>/` 四件套）并管理 `data/config.json`：
+
+```bash
+uv sync --extra dev
+uv run xyb-hub-ui --port 8765
+# 浏览器打开 http://127.0.0.1:8765
+```
+
+---
+
+## 原版 Horizon 说明
+
+<div align="center">
+
+<h2>🌅 Horizon</h2>
 
 <a href="https://trendshift.io/repositories/22864?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-22864" target="_blank" rel="noopener noreferrer">
   <picture>

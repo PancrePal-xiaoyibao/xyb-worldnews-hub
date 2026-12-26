@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XYB WorldNews Hub · 配置与 Profile 管理台</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    header .sub { font-size: 12px; color: #94a3b8; }
+    nav.tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 24px 0;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+    nav.tabs button {
+      border: none;
+      background: transparent;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    nav.tabs button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    main { max-width: 1320px; margin: 20px auto; padding: 0 20px 48px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card h2, .card h3 { margin-top: 0; font-size: 16px; }
+    .profile-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .profile-item {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .profile-item.active { border-color: var(--primary); background: #eff6ff; }
+    .profile-item .pid { font-weight: 600; font-size: 13px; color: var(--text); }
+    .profile-item .pname { font-size: 12px; color: var(--muted); }
+    label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; color: #334155; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea.mono, input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .field { margin-bottom: 12px; }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: #fff; color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .block-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .block-card .left { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .block-card input[type="text"] { width: 170px; }
+    .checks { display: flex; gap: 12px; align-items: center; font-size: 12.5px; flex-wrap: wrap; }
+    .checks label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-weight: 400; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: #f8fafc; font-weight: 600; color: #475569; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+      z-index: 999;
+      display: none;
+      max-width: 460px;
+    }
+    .toast.ok { background: var(--success); display: block; }
+    .toast.err { background: var(--danger); display: block; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .hint { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🧬 XYB WorldNews Hub · 配置与 Profile 管理台</h1>
+      <div class="sub">基于 Thysrael/Horizon (MIT) · AI + 胰腺癌 / 泛癌种 / 罕见病双轨情报雷达</div>
+    </div>
+    <div id="config-status" class="badge">加载中...</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="profiles">Profile 管理 &amp; 生成器</button>
+    <button data-tab="sources">信源管理 (RSS / Reddit / X)</button>
+    <button data-tab="policy">运行策略与配额</button>
+    <button data-tab="raw">原始 JSON 配置</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: PROFILES -->
+    <section id="tab-profiles" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;">已有 Profiles</h3>
+            <button class="btn btn-primary btn-sm" id="btn-new-profile">+ 新建</button>
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <label for="template-select">从模板快速生成</label>
+            <select id="template-select">
+              <option value="">-- 选择模板 --</option>
+            </select>
+          </div>
+          <div class="profile-list" id="profile-list"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h2 id="profile-editor-title" style="margin:0;">编辑 Profile</h2>
+            <span id="profile-mode-badge" class="badge">编辑模式</span>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="p-id">Profile ID (小写字母/数字/短横线)</label>
+              <input type="text" id="p-id" class="mono" placeholder="e.g. pancreatic-cancer-news" />
+            </div>
+            <div>
+              <label for="p-name">英文名称 (name)</label>
+              <input type="text" id="p-name" placeholder="e.g. Pancreatic Cancer Intelligence" />
+            </div>
+            <div>
+              <label for="p-zh">中文显示名 (display_names.zh)</label>
+              <input type="text" id="p-zh" placeholder="e.g. 胰腺癌前沿与临床" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="p-sampling">长文采样策略</label>
+              <select id="p-sampling">
+                <option value="prefix">prefix (新闻摘要)</option>
+                <option value="head-middle-tail">head-middle-tail (长文/学术)</option>
+              </select>
+            </div>
+            <div>
+              <label for="p-analysis-chars">初筛最大字符 (500-100000)</label>
+              <input type="number" id="p-analysis-chars" min="500" max="100000" value="2500" />
+            </div>
+            <div>
+              <label for="p-enrich-chars">精炼最大字符 (500-100000)</label>
+              <input type="number" id="p-enrich-chars" min="500" max="100000" value="12000" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <label style="margin:0;">输出结构 Blocks (`enrichment.blocks`)</label>
+              <button class="btn btn-sm" id="btn-add-block">+ 添加 Block</button>
+            </div>
+            <div id="blocks-container"></div>
+          </div>
+
+          <div class="field">
+            <label for="p-match">路由匹配规则 (`match.md`)</label>
+            <textarea id="p-match" rows="4" class="mono"></textarea>
+          </div>
+          <div class="field">
+            <label for="p-analysis">0-10 评分标准 (`analysis.md`)</label>
+            <textarea id="p-analysis" rows="6" class="mono"></textarea>
+          </div>
+          <div class="field">
+            <label for="p-enrichment">精炼写作指令 (`enrichment.md`)</label>
+            <textarea id="p-enrichment" rows="7" class="mono"></textarea>
+          </div>
+
+          <div class="checks" id="register-wrap" style="margin-bottom:8px;">
+            <label><input type="checkbox" id="p-register" checked /> 生成后自动写入 `config.json` 的 `profile_settings`（如配置文件存在）</label>
+          </div>
+
+          <div class="actions">
+            <button class="btn" id="btn-validate-profile">校验格式</button>
+            <button class="btn btn-primary" id="btn-save-profile">保存 / 生成 Profile</button>
+            <button class="btn btn-danger" id="btn-delete-profile" style="margin-left:auto;">删除 Profile</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SOURCES -->
+    <section id="tab-sources" class="panel">
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">RSS / Google News RSS 信源</h2>
+          <button class="btn btn-primary btn-sm" id="btn-add-rss">+ 添加 RSS</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>启用</th>
+                <th>名称</th>
+                <th>URL</th>
+                <th>Category</th>
+                <th>Profile</th>
+                <th>全文抽取</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="rss-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">Reddit 社区信源</h2>
+          <button class="btn btn-primary btn-sm" id="btn-add-reddit">+ 添加 Subreddit</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>启用</th>
+                <th>Subreddit</th>
+                <th>Sort / Time</th>
+                <th>Min Score</th>
+                <th>Category</th>
+                <th>Profile</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="reddit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>X (Twitter) 账号与关键词</h2>
+        <div class="checks" style="margin-bottom:10px;">
+          <label><input type="checkbox" id="tw-enabled" /> 启用 Twitter 采集</label>
+        </div>
+        <div class="row">
+          <div>
+            <label for="tw-users">监控账号（逗号分隔，不含 @）</label>
+            <input type="text" id="tw-users" class="mono" />
+          </div>
+          <div>
+            <label for="tw-profile">路由 Profile（留空或填 auto 为自动匹配）</label>
+            <input type="text" id="tw-profile" class="mono" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="tw-keywords">关键词布尔查询（每行一条，建议用 OR 合并以节省 Apify 配额）</label>
+          <textarea id="tw-keywords" rows="3" class="mono"></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btn-save-sources">保存全部配置到 config.json</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: POLICY & QUOTA -->
+    <section id="tab-policy" class="panel">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Profile 阈值与去重策略</h2>
+        <div class="row">
+          <div>
+            <label for="cfg-default-profile">默认兜底 Profile (`processing.default_profile`)</label>
+            <select id="cfg-default-profile"></select>
+          </div>
+          <div>
+            <label for="cfg-max-items">每日入选上限 (`digest.max_items`)</label>
+            <input type="number" id="cfg-max-items" min="1" placeholder="24" />
+          </div>
+          <div>
+            <label for="cfg-languages">输出语言 (`ai.languages`, 逗号分隔)</label>
+            <input type="text" id="cfg-languages" class="mono" value="zh, en" />
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Profile ID</th>
+              <th>Threshold (0-10，留空不过滤)</th>
+              <th>Topic Dedup</th>
+            </tr>
+          </thead>
+          <tbody id="policy-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Digest 展示顺序与配额分组 (`digest.profile_order` / `category_groups`)</h2>
+        <div class="field">
+          <label for="cfg-profile-order">Profile 展示顺序（逗号分隔）</label>
+          <input type="text" id="cfg-profile-order" class="mono" />
+        </div>
+        <div class="field">
+          <label for="cfg-category-groups">Category Groups (JSON)</label>
+          <textarea id="cfg-category-groups" rows="10" class="mono"></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="btn-save-policy">保存策略与配额到 config.json</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: RAW JSON -->
+    <section id="tab-raw" class="panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">原始 `config.json` 编辑器</h2>
+          <span class="hint" id="raw-path-hint"></span>
+        </div>
+        <textarea id="raw-json" rows="26" class="mono"></textarea>
+        <div class="actions">
+          <button class="btn" id="btn-format-raw">格式化 JSON</button>
+          <button class="btn btn-primary" id="btn-save-raw">校验并保存 config.json</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const state = {
+      profiles: [],
+      templates: {},
+      selectedProfileId: null,
+      isNewProfile: false,
+      blocks: [],
+      config: null,
+      configExists: false,
+      configPath: ""
+    };
+
+    function showToast(msg, ok = true) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast " + (ok ? "ok" : "err");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.className = "toast"; }, 4200);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      return data;
+    }
+
+    // Tabs
+    document.querySelectorAll("nav.tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function renderBlocks() {
+      const wrap = document.getElementById("blocks-container");
+      wrap.innerHTML = "";
+      state.blocks.forEach((b, idx) => {
+        const div = document.createElement("div");
+        div.className = "block-card";
+        const tools = new Set(b.tools || []);
+        div.innerHTML = `
+          <div class="left">
+            <input type="text" class="mono" value="${b.id || ""}" placeholder="block_id" data-idx="${idx}" data-field="id" />
+            <div class="checks">
+              <label><input type="checkbox" ${b.primary ? "checked" : ""} data-idx="${idx}" data-field="primary" /> primary</label>
+              <label><input type="checkbox" ${b.optional ? "checked" : ""} data-idx="${idx}" data-field="optional" /> optional</label>
+              <label><input type="checkbox" ${tools.has("history_search") ? "checked" : ""} data-idx="${idx}" data-tool="history_search" /> history_search</label>
+              <label><input type="checkbox" ${tools.has("web_search") ? "checked" : ""} data-idx="${idx}" data-tool="web_search" /> web_search</label>
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-danger btn-sm" data-del="${idx}">移除</button>
+          </div>
+        `;
+        wrap.appendChild(div);
+      });
+
+      wrap.querySelectorAll("input[data-field='id']").forEach(inp => {
+        inp.addEventListener("input", e => {
+          state.blocks[Number(e.target.dataset.idx)].id = e.target.value.trim();
+        });
+      });
+      wrap.querySelectorAll("input[type='checkbox'][data-field]").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          if (field === "primary" && e.target.checked) {
+            state.blocks.forEach((b, i) => { b.primary = (i === idx); });
+            state.blocks[idx].optional = false;
+            renderBlocks();
+          } else {
+            state.blocks[idx][field] = e.target.checked;
+          }
+        });
+      });
+      wrap.querySelectorAll("input[type='checkbox'][data-tool]").forEach(chk => {
+        chk.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.idx);
+          const tool = e.target.dataset.tool;
+          const set = new Set(state.blocks[idx].tools || []);
+          if (e.target.checked) set.add(tool); else set.delete(tool);
+          state.blocks[idx].tools = Array.from(set);
+        });
+      });
+      wrap.querySelectorAll("button[data-del]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          state.blocks.splice(Number(e.target.dataset.del), 1);
+          renderBlocks();
+        });
+      });
+    }
+
+    function loadProfileIntoForm(p, isNew = false) {
+      state.isNewProfile = isNew;
+      state.selectedProfileId = isNew ? null : p.definition.id;
+      const def = p.definition;
+      document.getElementById("p-id").value = def.id || "";
+      document.getElementById("p-id").disabled = !isNew;
+      document.getElementById("p-name").value = def.name || "";
+      document.getElementById("p-zh").value = (def.display_names && def.display_names.zh) || "";
+      const content = def.content || { sampling: "prefix", analysis_max_chars: 1000, enrichment_max_chars: 8000 };
+      document.getElementById("p-sampling").value = content.sampling || "prefix";
+      document.getElementById("p-analysis-chars").value = content.analysis_max_chars || 1000;
+      document.getElementById("p-enrich-chars").value = content.enrichment_max_chars || 8000;
+      state.blocks = JSON.parse(JSON.stringify((def.enrichment && def.enrichment.blocks) || []));
+      renderBlocks();
+      document.getElementById("p-match").value = p.match_prompt || "";
+      document.getElementById("p-analysis").value = p.analysis_prompt || "";
+      document.getElementById("p-enrichment").value = p.enrichment_prompt || "";
+      document.getElementById("profile-editor-title").textContent = isNew ? "生成新 Profile" : `编辑 Profile: ${def.id}`;
+      document.getElementById("profile-mode-badge").textContent = isNew ? "新建模式" : "编辑模式";
+      document.getElementById("register-wrap").style.display = isNew ? "flex" : "none";
+      document.getElementById("btn-delete-profile").style.display = isNew ? "none" : "inline-block";
+      renderProfileList();
+    }
+
+    function collectProfilePayload() {
+      const zh = document.getElementById("p-zh").value.trim();
+      const display_names = zh ? { zh } : {};
+      return {
+        definition: {
+          id: document.getElementById("p-id").value.trim(),
+          name: document.getElementById("p-name").value.trim(),
+          display_names,
+          match: "match.md",
+          analysis: "analysis.md",
+          content: {
+            analysis_max_chars: Number(document.getElementById("p-analysis-chars").value),
+            enrichment_max_chars: Number(document.getElementById("p-enrich-chars").value),
+            sampling: document.getElementById("p-sampling").value
+          },
+          enrichment: {
+            prompt: "enrichment.md",
+            blocks: state.blocks.map(b => ({
+              id: b.id,
+              type: "section",
+              tools: b.tools || [],
+              optional: Boolean(b.optional),
+              primary: Boolean(b.primary)
+            }))
+          }
+        },
+        match_prompt: document.getElementById("p-match").value,
+        analysis_prompt: document.getElementById("p-analysis").value,
+        enrichment_prompt: document.getElementById("p-enrichment").value,
+        register_in_config: document.getElementById("p-register").checked
+      };
+    }
+
+    function renderProfileList() {
+      const list = document.getElementById("profile-list");
+      list.innerHTML = "";
+      state.profiles.forEach(p => {
+        const btn = document.createElement("button");
+        btn.className = "profile-item" + (state.selectedProfileId === p.definition.id && !state.isNewProfile ? " active" : "");
+        const zh = p.definition.display_names && p.definition.display_names.zh ? ` · ${p.definition.display_names.zh}` : "";
+        btn.innerHTML = `<span class="pid">${p.definition.id}</span><span class="pname">${p.definition.name}${zh}</span>`;
+        btn.addEventListener("click", () => loadProfileIntoForm(p, false));
+        list.appendChild(btn);
+      });
+    }
+
+    async function loadProfiles() {
+      const data = await api("/api/profiles");
+      state.profiles = data.profiles.filter(p => !p.error);
+      state.templates = data.templates || {};
+
+      const sel = document.getElementById("template-select");
+      sel.innerHTML = '<option value="">-- 选择模板 --</option>';
+      Object.entries(state.templates).forEach(([k, tpl]) => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = tpl.label;
+        sel.appendChild(opt);
+      });
+
+      if (!state.selectedProfileId && state.profiles.length > 0) {
+        loadProfileIntoForm(state.profiles[0], false);
+      } else {
+        renderProfileList();
+      }
+      if (state.config) renderConfigTabs();
+    }
+
+    function profileSelectHtml(value, onChangeAttr) {
+      const valStr = Array.isArray(value) ? value.join(", ") : (value || "auto");
+      const ids = state.profiles.map(p => p.definition.id);
+      const isSingle = !Array.isArray(value) && (valStr === "auto" || ids.includes(valStr));
+      if (isSingle) {
+        const opts = ['<option value="auto">auto</option>']
+          .concat(ids.map(id => `<option value="${id}" ${valStr === id ? "selected" : ""}>${id}</option>`))
+          .join("");
+        return `<select ${onChangeAttr}>${opts}</select>`;
+      }
+      return `<input type="text" class="mono" value="${valStr}" ${onChangeAttr} title="多 Profile 用逗号分隔" />`;
+    }
+
+    function parseProfileInput(val) {
+      const s = val.trim();
+      if (!s || s === "auto") return "auto";
+      if (s.includes(",")) return s.split(",").map(x => x.trim()).filter(Boolean);
+      return s;
+    }
+
+    function renderConfigTabs() {
+      const cfg = state.config;
+      if (!cfg) return;
+      document.getElementById("raw-json").value = JSON.stringify(cfg, null, 2);
+      document.getElementById("raw-path-hint").textContent = state.configPath;
+      const badge = document.getElementById("config-status");
+      badge.textContent = state.configExists ? `已加载: ${state.configPath}` : `模板预览（尚未保存）`;
+
+      // RSS table
+      const rssBody = document.getElementById("rss-tbody");
+      rssBody.innerHTML = "";
+      ((cfg.sources && cfg.sources.rss) || []).forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="checkbox" ${r.enabled !== false ? "checked" : ""} data-rss="${idx}" data-k="enabled" /></td>
+          <td><input type="text" value="${r.name || ""}" data-rss="${idx}" data-k="name" /></td>
+          <td><input type="text" class="mono" value="${r.url || ""}" data-rss="${idx}" data-k="url" /></td>
+          <td><input type="text" class="mono" value="${r.category || ""}" data-rss="${idx}" data-k="category" style="width:120px" /></td>
+          <td>${profileSelectHtml(r.profile, `data-rss="${idx}" data-k="profile"`)}</td>
+          <td>
+            <select data-rss="${idx}" data-k="content_extractor">
+              <option value="" ${!r.content_extractor ? "selected" : ""}>none</option>
+              <option value="trafilatura" ${r.content_extractor === "trafilatura" ? "selected" : ""}>trafilatura</option>
+              <option value="firecrawl" ${r.content_extractor === "firecrawl" ? "selected" : ""}>firecrawl</option>
+            </select>
+          </td>
+          <td><button class="btn btn-danger btn-sm" data-del-rss="${idx}">删</button></td>
+        `;
+        rssBody.appendChild(tr);
+      });
+      rssBody.querySelectorAll("[data-rss]").forEach(el => {
+        el.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.rss);
+          const k = e.target.dataset.k;
+          const item = cfg.sources.rss[idx];
+          if (k === "enabled") item.enabled = e.target.checked;
+          else if (k === "profile") item.profile = parseProfileInput(e.target.value);
+          else if (k === "content_extractor") {
+            if (e.target.value) item.content_extractor = e.target.value;
+            else delete item.content_extractor;
+          } else {
+            item[k] = e.target.value.trim() || null;
+          }
+          document.getElementById("raw-json").value = JSON.stringify(cfg, null, 2);
+        });
+      });
+      rssBody.querySelectorAll("[data-del-rss]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          cfg.sources.rss.splice(Number(e.target.dataset.delRss), 1);
+          renderConfigTabs();
+        });
+      });
+
+      // Reddit table
+      const rdBody = document.getElementById("reddit-tbody");
+      rdBody.innerHTML = "";
+      const subs = (cfg.sources && cfg.sources.reddit && cfg.sources.reddit.subreddits) || [];
+      subs.forEach((s, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="checkbox" ${s.enabled !== false ? "checked" : ""} data-rd="${idx}" data-k="enabled" /></td>
+          <td><input type="text" class="mono" value="${s.subreddit || ""}" data-rd="${idx}" data-k="subreddit" /></td>
+          <td><span class="badge">${s.sort || "hot"} / ${s.time_filter || "day"}</span></td>
+          <td><input type="number" value="${s.min_score ?? 0}" data-rd="${idx}" data-k="min_score" style="width:80px" /></td>
+          <td><input type="text" class="mono" value="${s.category || ""}" data-rd="${idx}" data-k="category" style="width:120px" /></td>
+          <td>${profileSelectHtml(s.profile, `data-rd="${idx}" data-k="profile"`)}</td>
+          <td><button class="btn btn-danger btn-sm" data-del-rd="${idx}">删</button></td>
+        `;
+        rdBody.appendChild(tr);
+      });
+      rdBody.querySelectorAll("[data-rd]").forEach(el => {
+        el.addEventListener("change", e => {
+          const idx = Number(e.target.dataset.rd);
+          const k = e.target.dataset.k;
+          const item = cfg.sources.reddit.subreddits[idx];
+          if (k === "enabled") item.enabled = e.target.checked;
+          else if (k === "min_score") item.min_score = Number(e.target.value);
+          else if (k === "profile") item.profile = parseProfileInput(e.target.value);
+          else item[k] = e.target.value.trim();
+          document.getElementById("raw-json").value = JSON.stringify(cfg, null, 2);
+        });
+      });
+      rdBody.querySelectorAll("[data-del-rd]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          cfg.sources.reddit.subreddits.splice(Number(e.target.dataset.delRd), 1);
+          renderConfigTabs();
+        });
+      });
+
+      // Twitter
+      const tw = (cfg.sources && cfg.sources.twitter) || { enabled: false, users: [], keywords: [], profile: "auto" };
+      document.getElementById("tw-enabled").checked = Boolean(tw.enabled);
+      document.getElementById("tw-users").value = (tw.users || []).join(", ");
+      document.getElementById("tw-keywords").value = (tw.keywords || []).join("\n");
+      document.getElementById("tw-profile").value = Array.isArray(tw.profile) ? tw.profile.join(", ") : (tw.profile || "auto");
+
+      // Policy
+      const defSel = document.getElementById("cfg-default-profile");
+      defSel.innerHTML = state.profiles.map(p => `<option value="${p.definition.id}">${p.definition.id}</option>`).join("");
+      defSel.value = (cfg.processing && cfg.processing.default_profile) || (state.profiles[0]?.definition.id || "");
+      document.getElementById("cfg-max-items").value = (cfg.digest && cfg.digest.max_items) || "";
+      document.getElementById("cfg-languages").value = ((cfg.ai && cfg.ai.languages) || ["zh", "en"]).join(", ");
+      document.getElementById("cfg-profile-order").value = ((cfg.digest && cfg.digest.profile_order) || []).join(", ");
+      document.getElementById("cfg-category-groups").value = JSON.stringify((cfg.digest && cfg.digest.category_groups) || {}, null, 2);
+
+      const pBody = document.getElementById("policy-tbody");
+      pBody.innerHTML = "";
+      const settings = (cfg.processing && cfg.processing.profile_settings) || {};
+      state.profiles.forEach(p => {
+        const pid = p.definition.id;
+        const st = settings[pid] || { threshold: null, topic_dedup: true };
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mono">${pid}</td>
+          <td><input type="number" step="0.5" min="0" max="10" value="${st.threshold ?? ""}" data-ps="${pid}" data-k="threshold" style="width:120px" /></td>
+          <td><input type="checkbox" ${st.topic_dedup !== false ? "checked" : ""} data-ps="${pid}" data-k="topic_dedup" /></td>
+        `;
+        pBody.appendChild(tr);
+      });
+    }
+
+    async function loadConfig() {
+      const data = await api("/api/config");
+      state.config = data.config;
+      state.configExists = data.exists;
+      state.configPath = data.path;
+      renderConfigTabs();
+    }
+
+    function syncTwitterAndPolicyIntoConfig() {
+      const cfg = state.config;
+      cfg.sources.twitter = cfg.sources.twitter || { enabled: false, users: [], keywords: [] };
+      cfg.sources.twitter.enabled = document.getElementById("tw-enabled").checked;
+      cfg.sources.twitter.users = document.getElementById("tw-users").value.split(",").map(s => s.trim()).filter(Boolean);
+      cfg.sources.twitter.keywords = document.getElementById("tw-keywords").value.split("\n").map(s => s.trim()).filter(Boolean);
+      cfg.sources.twitter.profile = parseProfileInput(document.getElementById("tw-profile").value);
+
+      cfg.processing = cfg.processing || {};
+      cfg.processing.default_profile = document.getElementById("cfg-default-profile").value;
+      cfg.processing.profile_settings = cfg.processing.profile_settings || {};
+      document.querySelectorAll("[data-ps]").forEach(el => {
+        const pid = el.dataset.ps;
+        const k = el.dataset.k;
+        cfg.processing.profile_settings[pid] = cfg.processing.profile_settings[pid] || { threshold: null, topic_dedup: true };
+        if (k === "threshold") {
+          cfg.processing.profile_settings[pid].threshold = el.value === "" ? null : Number(el.value);
+        } else {
+          cfg.processing.profile_settings[pid].topic_dedup = el.checked;
+        }
+      });
+
+      cfg.ai = cfg.ai || {};
+      cfg.ai.languages = document.getElementById("cfg-languages").value.split(",").map(s => s.trim()).filter(Boolean);
+
+      cfg.digest = cfg.digest || {};
+      const maxVal = document.getElementById("cfg-max-items").value.trim();
+      cfg.digest.max_items = maxVal ? Number(maxVal) : null;
+      cfg.digest.profile_order = document.getElementById("cfg-profile-order").value.split(",").map(s => s.trim()).filter(Boolean);
+      cfg.digest.category_groups = JSON.parse(document.getElementById("cfg-category-groups").value || "{}");
+    }
+
+    async function saveConfigObject(cfgObj) {
+      await api("/api/config", { method: "PUT", body: JSON.stringify({ config: cfgObj }) });
+      await loadConfig();
+      showToast("已校验并保存到 config.json（原文件已备份为 .bak）");
+    }
+
+    // Event bindings
+    document.getElementById("btn-new-profile").addEventListener("click", () => {
+      loadProfileIntoForm({
+        definition: {
+          id: "custom-profile",
+          name: "Custom Profile",
+          display_names: { zh: "自定义情报主题" },
+          content: { sampling: "prefix", analysis_max_chars: 2000, enrichment_max_chars: 8000 },
+          enrichment: { blocks: [{ id: "summary", type: "section", tools: [], primary: true }] }
+        },
+        match_prompt: "# Match rules\n\nDescribe what belongs here.",
+        analysis_prompt: "# Evaluation goal\n\nDescribe how to score items 0-10.",
+        enrichment_prompt: "# Role\n\nDescribe how to write the summary block."
+      }, true);
+    });
+
+    document.getElementById("template-select").addEventListener("change", e => {
+      const tpl = state.templates[e.target.value];
+      if (tpl) loadProfileIntoForm(tpl, true);
+    });
+
+    document.getElementById("btn-add-block").addEventListener("click", () => {
+      state.blocks.push({ id: "section_" + (state.blocks.length + 1), type: "section", tools: [], optional: true, primary: false });
+      renderBlocks();
+    });
+
+    document.getElementById("btn-validate-profile").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/profiles/validate", { method: "POST", body: JSON.stringify(collectProfilePayload()) });
+        showToast(`校验通过：${res.id}`);
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    });
+
+    document.getElementById("btn-save-profile").addEventListener("click", async () => {
+      try {
+        const payload = collectProfilePayload();
+        if (state.isNewProfile) {
+          await api("/api/profiles", { method: "POST", body: JSON.stringify(payload) });
+          showToast(`已生成新 Profile: ${payload.definition.id}`);
+        } else {
+          await api(`/api/profiles/${encodeURIComponent(state.selectedProfileId)}`, { method: "PUT", body: JSON.stringify(payload) });
+          showToast(`已更新 Profile: ${payload.definition.id}`);
+        }
+        state.selectedProfileId = payload.definition.id;
+        state.isNewProfile = false;
+        await loadProfiles();
+        await loadConfig();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    });
+
+    document.getElementById("btn-delete-profile").addEventListener("click", async () => {
+      if (!state.selectedProfileId || !confirm(`确定删除 Profile '${state.selectedProfileId}' 吗？`)) return;
+      try {
+        await api(`/api/profiles/${encodeURIComponent(state.selectedProfileId)}`, { method: "DELETE" });
+        showToast(`已删除 Profile: ${state.selectedProfileId}`);
+        state.selectedProfileId = null;
+        await loadProfiles();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    });
+
+    document.getElementById("btn-add-rss").addEventListener("click", () => {
+      state.config.sources.rss = state.config.sources.rss || [];
+      state.config.sources.rss.push({
+        name: "New Medical Feed",
+        url: "https://example.com/feed.xml",
+        enabled: true,
+        category: "pancreatic-cancer",
+        profile: state.profiles[0]?.definition.id || "pancreatic-cancer-news"
+      });
+      renderConfigTabs();
+    });
+
+    document.getElementById("btn-add-reddit").addEventListener("click", () => {
+      state.config.sources.reddit = state.config.sources.reddit || { enabled: true, subreddits: [], users: [], fetch_comments: 5 };
+      state.config.sources.reddit.subreddits = state.config.sources.reddit.subreddits || [];
+      state.config.sources.reddit.subreddits.push({
+        subreddit: "pancreaticcancer",
+        enabled: true,
+        sort: "hot",
+        time_filter: "day",
+        fetch_limit: 15,
+        min_score: 3,
+        category: "patient-community",
+        profile: "patient-community-voice"
+      });
+      renderConfigTabs();
+    });
+
+    document.getElementById("btn-save-sources").addEventListener("click", async () => {
+      try {
+        syncTwitterAndPolicyIntoConfig();
+        await saveConfigObject(state.config);
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    });
+
+    document.getElementById("btn-save-policy").addEventListener("click", async () => {
+      try {
+        syncTwitterAndPolicyIntoConfig();
+        await saveConfigObject(state.config);
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    });
+
+    document.getElementById("btn-format-raw").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("raw-json").value);
+        document.getElementById("raw-json").value = JSON.stringify(parsed, null, 2);
+      } catch (err) {
+        showToast("JSON 语法错误: " + err.message, false);
+      }
+    });
+
+    document.getElementById("btn-save-raw").addEventListener("click", async () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("raw-json").value);
+        await saveConfigObject(parsed);
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    });
+
+    (async () => {
+      try {
+        await loadProfiles();
+        await loadConfig();
+      } catch (err) {
+        showToast("初始化加载失败: " + err.message, false);
+      }
+    })();
+  </script>
+</body>
+</html>

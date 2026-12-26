@@ -1,7 +1,45 @@
 <div align="center">
-<h1>🌅 Horizon</h1>
+<h1>🧬 XYB WorldNews Hub (<code>xyb-worldnews-hub</code>)</h1>
 
-<p><strong>Enjoy the News itself. Leave others to Horizon</strong></p>
+<p><strong>AI + Pancreatic Cancer, Oncology &amp; Rare Disease Dual-Track Intelligence Hub</strong><br>
+Built on top of <a href="https://github.com/Thysrael/Horizon">Thysrael/Horizon</a> (MIT License).</p>
+
+[![License](https://img.shields.io/badge/license-MIT-green.svg?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![Tool uv](https://img.shields.io/badge/Tool-uv-4B275F?style=for-the-badge&logo=uv&logoColor=white)](https://github.com/astral-sh/uv)
+[![Upstream](https://img.shields.io/badge/Upstream-Thysrael%2FHorizon-blue?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Thysrael/Horizon)
+
+[简体中文](README_zh.md) · [English](README.md) · [日本語](README_ja.md)
+
+</div>
+
+## Upstream Attribution & License
+
+`xyb-worldnews-hub` is a domain-adapted derivative of **[Horizon](https://github.com/Thysrael/Horizon)** by **Thysrael**, distributed under the same **[MIT License](LICENSE)**.
+We gratefully acknowledge the upstream Horizon project for its profile-driven pipeline, multi-source scrapers, `history_search`, and multi-channel delivery architecture.
+
+## What's Added in XYB WorldNews Hub
+
+While preserving all upstream AI/tech capabilities (`tech-news`, `tech-blog`, `finance-news`, `ai-creator`), this hub adds:
+
+- **Domain Processing Profiles** under `profiles/`:
+  - `pancreatic-cancer-news`: Pancreatic cancer (PDAC / PanNET) trials, KRAS/CLDN18.2/B7-H3 targets, early detection, surgery/neoadjuvant updates, and guideline changes (NCCN, ESMO, ASCO, CSCO, China CDE).
+  - `oncology-rare-news`: Cross-cancer breakthroughs, orphan drugs, FDA/EMA/CDE regulatory approvals, and rare disease developments.
+  - `patient-community-voice`: Reddit, patient forums, and KOL discussions—explicitly distinguishing personal experience from peer-reviewed clinical evidence.
+- **Dual-Track Config Template**: [`data/config.xyb.example.json`](data/config.xyb.example.json) combining AI/tech sources with Let's Win PC, PanCAN, STAT News, Fierce Biotech, Endpoints News, Nature Cancer, Lancet Oncology, NCI, Reddit oncology/patient communities, and Google News RSS queries for NCCN, ESMO, ASCO, CSCO, and China CDE.
+- **Web Config & Profile Management UI**: Launch a local web console to create, edit, validate, and generate new profiles (`profiles/<id>/`) and manage `data/config.json` visually:
+
+```bash
+uv sync --extra dev
+uv run xyb-hub-ui --port 8765
+# Open http://127.0.0.1:8765
+```
+
+---
+
+## Original Horizon Documentation
+
+<div align="center">
+<h2>🌅 Horizon</h2>
 
 <a href="https://trendshift.io/repositories/22864?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-22864" target="_blank" rel="noopener noreferrer">
   <picture>
@@ -31,8 +69,6 @@
 ![Ollama](https://img.shields.io/badge/Ollama-FFFFFF?style=flat-square&logo=Ollama&logoColor=black)
 
 📡 Your own AI-powered news radar. Generates daily briefings in English & Chinese. | 构建你专属的 AI 新闻雷达
-
-[📖 Live Demo](https://thysrael.github.io/Horizon/) · [✨ What's New](#whats-new) · [📋 Configuration Guide](https://thysrael.github.io/Horizon/configuration) · [💬 QQ Group](#community) · [简体中文](README_zh.md) · [日本語](README_ja.md)
 
 </div>
 

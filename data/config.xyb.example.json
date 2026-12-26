@@ -1,0 +1,321 @@
+{
+  "ai": {
+    "provider": "openai",
+    "model": "gpt-5.6-sol",
+    "api_key_env": "OPENAI_API_KEY",
+    "temperature": 0.3,
+    "max_tokens": 4096,
+    "throttle_sec": 0,
+    "languages": ["zh", "en"],
+    "analysis_concurrency": 3,
+    "enrichment_concurrency": 3
+  },
+  "processing": {
+    "profiles_dir": "profiles",
+    "default_profile": "pancreatic-cancer-news",
+    "profile_settings": {
+      "pancreatic-cancer-news": {
+        "threshold": 6.0,
+        "topic_dedup": true
+      },
+      "oncology-rare-news": {
+        "threshold": 6.5,
+        "topic_dedup": true
+      },
+      "patient-community-voice": {
+        "threshold": 6.0,
+        "topic_dedup": false
+      },
+      "tech-news": {
+        "threshold": 7.0,
+        "topic_dedup": true
+      },
+      "tech-blog": {
+        "threshold": 4.0,
+        "topic_dedup": false
+      },
+      "finance-news": {
+        "threshold": 7.0,
+        "topic_dedup": true
+      }
+    }
+  },
+  "display": {
+    "icon_style": "emoji"
+  },
+  "sources": {
+    "github": [
+      {
+        "type": "repo_releases",
+        "owner": "vllm-project",
+        "repo": "vllm",
+        "enabled": true,
+        "category": "ai-infra",
+        "profile": "tech-news"
+      },
+      {
+        "type": "repo_releases",
+        "owner": "astral-sh",
+        "repo": "uv",
+        "enabled": true,
+        "category": "ai-tools",
+        "profile": "tech-news"
+      }
+    ],
+    "hackernews": {
+      "enabled": true,
+      "fetch_top_stories": 20,
+      "min_score": 120,
+      "category": "ai-tech",
+      "profile": "tech-news"
+    },
+    "rss": [
+      {
+        "name": "Let's Win Pancreatic Cancer",
+        "url": "https://letswinpc.org/feed/",
+        "enabled": true,
+        "category": "pancreatic-cancer",
+        "profile": "pancreatic-cancer-news",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "PanCAN (Pancreatic Cancer Action Network)",
+        "url": "https://pancan.org/feed/",
+        "enabled": true,
+        "category": "pancreatic-cancer",
+        "profile": "pancreatic-cancer-news",
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "NCI Cancer Currents Blog",
+        "url": "https://www.cancer.gov/syndication/rss",
+        "enabled": true,
+        "category": "oncology-academic",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Nature Cancer",
+        "url": "https://www.nature.com/natcancer.rss",
+        "enabled": true,
+        "category": "oncology-academic",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
+      },
+      {
+        "name": "The Lancet Oncology",
+        "url": "https://www.thelancet.com/rssfeed/lanonc_online.xml",
+        "enabled": true,
+        "category": "oncology-academic",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
+      },
+      {
+        "name": "STAT News",
+        "url": "https://www.statnews.com/feed/",
+        "enabled": true,
+        "category": "medical-media",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Fierce Biotech",
+        "url": "https://www.fiercebiotech.com/rss/xml",
+        "enabled": true,
+        "category": "medical-media",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Endpoints News",
+        "url": "https://endpts.com/feed/",
+        "enabled": true,
+        "category": "medical-media",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"],
+        "content_extractor": "trafilatura"
+      },
+      {
+        "name": "Google News - NCCN & ASCO Pancreatic",
+        "url": "https://news.google.com/rss/search?q=(NCCN+OR+ASCO+OR+ESMO)+%22pancreatic+cancer%22+when:3d&hl=en-US&gl=US&ceid=US:en",
+        "enabled": true,
+        "category": "academic-guidelines",
+        "profile": "pancreatic-cancer-news"
+      },
+      {
+        "name": "Google News - Pancreatic Cancer Trials & KRAS",
+        "url": "https://news.google.com/rss/search?q=(%22pancreatic+cancer%22+OR+PDAC)+(KRAS+OR+CLDN18.2+OR+%22clinical+trial%22+OR+FDA)+when:2d&hl=en-US&gl=US&ceid=US:en",
+        "enabled": true,
+        "category": "pancreatic-cancer",
+        "profile": "pancreatic-cancer-news"
+      },
+      {
+        "name": "Google News - CSCO & China CDE 胰腺癌/罕见病",
+        "url": "https://news.google.com/rss/search?q=(%E8%83%B0%E8%85%BA%E7%99%8C+OR+CSCO+OR+%E5%9B%BD%E5%AE%B6%E8%8D%AF%E7%9B%91%E5%B1%80+OR+CDE)+(%E8%82%BF%E7%98%A4+OR+%E7%BD%95%E8%A7%81%E7%97%85+OR+%E4%B8%B4%E5%BA%8A%E8%AF%95%E9%AA%8C+OR+%E7%AA%81%E7%A0%B4%E6%80%A7%E6%B2%BB%E7%96%97)+when:3d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        "enabled": true,
+        "category": "academic-guidelines",
+        "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
+      },
+      {
+        "name": "Google News - Rare Disease & Orphan Drugs",
+        "url": "https://news.google.com/rss/search?q=(%22rare+disease%22+OR+%22orphan+drug%22)+(FDA+OR+EMA+OR+%22phase+3%22+OR+approval)+when:2d&hl=en-US&gl=US&ceid=US:en",
+        "enabled": true,
+        "category": "rare-disease",
+        "profile": "oncology-rare-news"
+      },
+      {
+        "name": "Simon Willison",
+        "url": "https://simonwillison.net/atom/everything/",
+        "enabled": true,
+        "category": "ai-tools",
+        "profile": "tech-news"
+      },
+      {
+        "name": "vLLM Blog",
+        "url": "https://vllm.ai/blog/rss.xml",
+        "enabled": true,
+        "category": "ai-infra",
+        "profile": "tech-blog",
+        "content_extractor": "trafilatura"
+      }
+    ],
+    "reddit": {
+      "enabled": true,
+      "subreddits": [
+        {
+          "subreddit": "pancreaticcancer",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 3,
+          "category": "patient-community",
+          "profile": "patient-community-voice"
+        },
+        {
+          "subreddit": "cancer",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 15,
+          "category": "patient-community",
+          "profile": "patient-community-voice"
+        },
+        {
+          "subreddit": "oncology",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 3,
+          "category": "oncology-academic",
+          "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
+        },
+        {
+          "subreddit": "RareDiseases",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "week",
+          "fetch_limit": 10,
+          "min_score": 3,
+          "category": "rare-disease",
+          "profile": ["oncology-rare-news", "patient-community-voice"]
+        },
+        {
+          "subreddit": "MachineLearning",
+          "enabled": true,
+          "sort": "hot",
+          "time_filter": "day",
+          "fetch_limit": 15,
+          "min_score": 50,
+          "category": "ai-ml",
+          "profile": "tech-news"
+        }
+      ],
+      "users": [],
+      "fetch_comments": 5
+    },
+    "twitter": {
+      "enabled": false,
+      "users": [
+        "PanCAN",
+        "LetsWinPC",
+        "ASCO",
+        "myESMO",
+        "NCCN",
+        "karpathy"
+      ],
+      "keywords": [
+        "(\"pancreatic cancer\" OR PDAC) (KRAS OR CLDN18.2 OR trial OR FDA OR phase)",
+        "(\"rare disease\" OR \"orphan drug\") (approval OR FDA OR CDE)"
+      ],
+      "fetch_limit": 15,
+      "fetch_reply_text": false,
+      "max_replies_per_tweet": 3,
+      "max_tweets_to_expand": 10,
+      "reply_min_likes": 5,
+      "profile": ["pancreatic-cancer-news", "oncology-rare-news", "patient-community-voice", "tech-news"]
+    },
+    "telegram": {
+      "enabled": false,
+      "channels": []
+    },
+    "gdelt": {
+      "enabled": false,
+      "query": "(\"pancreatic cancer\" OR \"rare disease\")",
+      "mode": "ArtList",
+      "max_records": 50,
+      "timespan": null,
+      "language": null,
+      "country": null,
+      "category": "medical-media",
+      "profile": ["pancreatic-cancer-news", "oncology-rare-news"]
+    },
+    "google_news": {
+      "enabled": true,
+      "query": "\"pancreatic cancer\" OR \"pancreatic ductal adenocarcinoma\"",
+      "language": "en",
+      "country": "US",
+      "ceid": null,
+      "max_results": 50,
+      "category": "pancreatic-cancer",
+      "profile": "pancreatic-cancer-news"
+    }
+  },
+  "collection": {
+    "time_window_hours": 48
+  },
+  "digest": {
+    "max_items": 24,
+    "profile_order": [
+      "pancreatic-cancer-news",
+      "oncology-rare-news",
+      "patient-community-voice",
+      "tech-news",
+      "tech-blog",
+      "finance-news"
+    ],
+    "category_groups": {
+      "pancreatic_cancer": {
+        "name": "胰腺癌核心动态",
+        "limit": 8,
+        "categories": ["pancreatic-cancer", "academic-guidelines"]
+      },
+      "oncology_and_rare": {
+        "name": "泛癌种、罕见病与医疗媒体",
+        "limit": 6,
+        "categories": ["oncology-academic", "rare-disease", "medical-media"]
+      },
+      "patient_voice": {
+        "name": "患者与社区声音",
+        "limit": 4,
+        "categories": ["patient-community"]
+      },
+      "ai_and_tech": {
+        "name": "AI 与技术前沿",
+        "limit": 6,
+        "categories": ["ai-infra", "ai-tools", "ai-tech", "ai-ml"]
+      }
+    },
+    "default_group": "other",
+    "default_group_limit": 3
+  }
+}
